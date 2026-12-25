@@ -1413,5 +1413,86 @@
             switchTab('home');
         }
     </script>
+   
+<section id="account-verification" style="max-width:420px;margin:30px auto;padding:20px;border:1px solid #ddd;border-radius:12px;font-family:Arial">
+  <h2>Verify Bank Account</h2>
+
+  <label>Bank code</label>
+  <input id="bankCode" placeholder="Enter bank code" style="display:block;width:100%;padding:12px;margin:8px 0 16px;box-sizing:border-box">
+
+  <label>Account number</label>
+  <input id="accountNumber" inputmode="numeric" maxlength="10" placeholder="Enter 10-digit account number" style="display:block;width:100%;padding:12px;margin:8px 0 16px;box-sizing:border-box">
+
+  <button id="verifyButton" type="button" style="padding:12px 20px;background:#0757c7;color:white;border:0;border-radius:8px">
+    Verify Account
+  </button>
+
+  <p id="verificationResult" aria-live="polite"></p>
+</section>
+
+<script>
+const SUPABASE_FUNCTION_URL =
+  "https://fsatmhdehethrawdznug.supabase.co/functions/v1/resolve-bank-account";
+
+// Replace this placeholder with your Supabase publishable key.
+const SUPABASE_PUBLISHABLE_KEY = "PASTE_YOUR_SB_PUBLISHABLE_KEY_HERE";
+
+document.getElementById("verifyButton").addEventListener("click", async () => {
+  const accountNumber =
+    document.getElementById("accountNumber").value.trim();
+
+  const bankCode =
+    document.getElementById("bankCode").value.trim();
+
+  const result =
+    document.getElementById("verificationResult");
+
+  const button =
+    document.getElementById("verifyButton");
+
+  if (!/^\d{10}$/.test(accountNumber)) {
+    result.textContent = "Please enter a valid 10-digit account number.";
+    return;
+  }
+
+  if (!/^\d+$/.test(bankCode)) {
+    result.textContent = "Please enter a valid bank code.";
+    return;
+  }
+
+  button.disabled = true;
+  result.textContent = "Verifying account...";
+
+  try {
+    const response = await fetch(SUPABASE_FUNCTION_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "apikey": SUPABASE_PUBLISHABLE_KEY
+      },
+      body: JSON.stringify({
+        account_number: accountNumber,
+        bank_code: bankCode
+      })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok || !data.success) {
+      throw new Error(data.message || "Account verification failed.");
+    }
+
+    result.textContent =
+      "Verified account name: " + data.account_name;
+
+  } catch (error) {
+    result.textContent =
+      error.message || "Unable to verify account.";
+  } finally {
+    button.disabled = false;
+  }
+});
+</script>
+ 
 </body>
 </html>
