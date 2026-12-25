@@ -1,0 +1,1385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>NairaPay — Modern Nigerian Banking</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f1f5f9;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* Hide scrollbar for Chrome, Safari and Opera */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        /* Hide scrollbar for IE, Edge and Firefox */
+        .no-scrollbar {
+            -ms-overflow-style: none;  /* IE and Edge */
+            scrollbar-width: none;  /* Firefox */
+        }
+        /* Smooth app container shadow for desktop view */
+        .app-shell {
+            box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.15);
+        }
+        /* Slide up animation for modals and sheets */
+        @keyframes slideUp {
+            from { transform: translateY(100%); opacity: 0.5; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .animate-slide-up {
+            animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.97); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.2s ease-out forwards;
+        }
+        /* PIN dot styles */
+        .pin-dot {
+            transition: all 0.15s ease;
+        }
+        .pin-dot.filled {
+            background-color: #059669;
+            border-color: #059669;
+            transform: scale(1.1);
+        }
+    </style>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#ecfdf5',
+                            100: '#d1fae5',
+                            500: '#10b981',
+                            600: '#059669',
+                            700: '#047857',
+                            900: '#064e3b',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="flex justify-center min-h-screen bg-slate-100 text-slate-900">
+
+    <!-- Mobile-First App Shell (Centered on Desktop) -->
+    <div id="app" class="app-shell relative w-full max-w-md min-h-screen bg-slate-50 flex flex-col overflow-x-hidden pb-20">
+
+        <!-- Toast Notification Container -->
+        <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-[100] hidden items-center gap-2 bg-slate-900 text-white text-sm font-medium px-4 py-3 rounded-2xl shadow-xl max-w-[90vw]">
+            <i data-lucide="info" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+            <span id="toast-message">Notification</span>
+        </div>
+
+        <!-- ==================== VIEW 1: HOME DASHBOARD ==================== -->
+        <div id="view-home" class="view-section flex flex-col gap-5 p-5 animate-fade-in">
+            <!-- Header Greeting -->
+            <div class="flex items-center justify-between pt-1">
+                <div class="flex items-center gap-3">
+                    <div id="header-avatar" class="w-11 h-11 rounded-full bg-emerald-600 text-white font-bold text-base flex items-center justify-center shadow-sm">
+                        AO
+                    </div>
+                    <div>
+                        <p class="text-xs text-slate-500 font-medium">Good morning,</p>
+                        <h1 id="home-greeting-name" class="text-base font-bold text-slate-900 tracking-tight">ADEBAYO OGUNLEYE</h1>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="showToast('No new notifications')" class="relative p-2.5 rounded-full bg-white border border-slate-200/80 text-slate-700 hover:bg-slate-50 active:scale-95 transition">
+                        <i data-lucide="bell" class="w-5 h-5"></i>
+                        <span class="absolute top-2 right-2.5 w-2 h-2 rounded-full bg-rose-500 border border-white"></span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Balance Card -->
+            <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-600 via-emerald-700 to-teal-900 p-5 text-white shadow-lg shadow-emerald-900/15">
+                <!-- Decorative circles -->
+                <div class="absolute -right-8 -top-8 w-32 h-32 rounded-full bg-white/10"></div>
+                <div class="absolute -left-6 -bottom-10 w-28 h-28 rounded-full bg-emerald-400/10"></div>
+
+                <div class="relative z-10 flex items-center justify-between mb-1">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-medium text-emerald-100">Available Balance</span>
+                        <button id="toggle-balance-btn" onclick="toggleBalance()" class="p-1 rounded-full hover:bg-white/10 transition" aria-label="Toggle balance visibility">
+                            <i id="balance-eye-icon" data-lucide="eye" class="w-4 h-4 text-emerald-100"></i>
+                        </button>
+                    </div>
+                    <button onclick="switchTab('history')" class="flex items-center gap-1 text-xs font-semibold text-emerald-50 bg-white/15 hover:bg-white/25 px-2.5 py-1 rounded-full transition">
+                        History <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+
+                <!-- Balance Display -->
+                <div class="relative z-10 mb-5 mt-1">
+                    <h2 id="balance-display" class="text-3xl font-extrabold tracking-tight">₦1,450,000.00</h2>
+                </div>
+
+                <!-- Account Number Strip -->
+                <div class="relative z-10 flex items-center justify-between bg-black/15 backdrop-blur-sm rounded-2xl px-3.5 py-2.5 border border-white/10">
+                    <div>
+                        <p class="text-[10px] uppercase tracking-wider text-emerald-200 font-semibold">NairaPay Account</p>
+                        <p id="home-account-num" class="text-sm font-bold tracking-widest mt-0.5">8123456789</p>
+                    </div>
+                    <button onclick="copyToClipboard(state.userAccountNumber, 'Account number copied!')" class="flex items-center gap-1.5 bg-white text-emerald-800 text-xs font-bold px-3 py-1.5 rounded-xl hover:bg-emerald-50 active:scale-95 transition">
+                        <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy
+                    </button>
+                </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="bg-white rounded-3xl p-4 border border-slate-100 shadow-sm">
+                <div class="grid grid-cols-5 gap-2">
+                    <button onclick="switchTab('transfer')" class="flex flex-col items-center gap-2 group active:scale-95 transition">
+                        <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center group-hover:bg-emerald-600 group-hover:text-white transition">
+                            <i data-lucide="send" class="w-5 h-5"></i>
+                        </div>
+                        <span class="text-[11px] font-semibold text-slate-700">Transfer</span>
+                    </button>
+                    <button onclick="showToast('Airtime top-up coming soon!')" class="flex flex-col items-center gap-2 group active:scale-95 transition">
+                        <div class="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center group-hover:bg-blue-600 group-hover:text-white transition">
+                            <i data-lucide="smartphone" class="w-5 h-5"></i>
+                        </div>
+                        <span class="text-[11px] font-semibold text-slate-700">Airtime</span>
+                    </button>
+                    <button onclick="showToast('Data bundles coming soon!')" class="flex flex-col items-center gap-2 group active:scale-95 transition">
+                        <div class="w-12 h-12 rounded-2xl bg-purple-50 text-purple-600 flex items-center justify-center group-hover:bg-purple-600 group-hover:text-white transition">
+                            <i data-lucide="wifi" class="w-5 h-5"></i>
+                        </div>
+                        <span class="text-[11px] font-semibold text-slate-700">Data</span>
+                    </button>
+                    <button onclick="showToast('Bill payments coming soon!')" class="flex flex-col items-center gap-2 group active:scale-95 transition">
+                        <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center group-hover:bg-amber-600 group-hover:text-white transition">
+                            <i data-lucide="zap" class="w-5 h-5"></i>
+                        </div>
+                        <span class="text-[11px] font-semibold text-slate-700">Bills</span>
+                    </button>
+                    <button onclick="switchTab('history')" class="flex flex-col items-center gap-2 group active:scale-95 transition">
+                        <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-700 flex items-center justify-center group-hover:bg-slate-800 group-hover:text-white transition">
+                            <i data-lucide="clock" class="w-5 h-5"></i>
+                        </div>
+                        <span class="text-[11px] font-semibold text-slate-700">History</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Send Money Promo Banner -->
+            <div onclick="switchTab('transfer')" class="cursor-pointer bg-slate-900 rounded-2xl p-4 text-white flex items-center justify-between shadow-sm active:scale-[0.99] transition">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
+                        <i data-lucide="sparkles" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-sm font-bold">Instant Bank Auto-Detect</h3>
+                        <p class="text-xs text-slate-400">Enter any 10-digit account number to verify bank & name.</p>
+                    </div>
+                </div>
+                <i data-lucide="arrow-right" class="w-5 h-5 text-emerald-400 shrink-0"></i>
+            </div>
+
+            <!-- Recent Transactions -->
+            <div class="flex flex-col gap-3">
+                <div class="flex items-center justify-between px-1">
+                    <h2 class="text-sm font-bold text-slate-900">Recent Transactions</h2>
+                    <button onclick="switchTab('history')" class="text-xs font-semibold text-emerald-600 hover:underline">See all</button>
+                </div>
+                <div id="home-transactions-list" class="flex flex-col gap-2.5">
+                    <!-- Populated via JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== VIEW 2: TRANSFER (CORE FEATURE) ==================== -->
+        <div id="view-transfer" class="view-section hidden flex-col gap-4 p-5 animate-fade-in">
+            <!-- Header -->
+            <div class="flex items-center justify-between pt-1">
+                <button onclick="switchTab('home')" class="p-2 -ml-2 rounded-full hover:bg-slate-200/70 text-slate-700 transition">
+                    <i data-lucide="arrow-left" class="w-5 h-5"></i>
+                </button>
+                <h1 class="text-base font-bold text-slate-900">Transfer to Nigerian Bank</h1>
+                <div class="w-9"></div>
+            </div>
+
+            <!-- Sender Info Pill -->
+            <div class="flex items-center justify-between bg-emerald-50 border border-emerald-200/70 rounded-2xl px-4 py-2.5">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xs font-bold">
+                        <i data-lucide="user-check" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                        <p class="text-[10px] font-bold uppercase tracking-wider text-emerald-700">My Account Name</p>
+                        <p id="transfer-sender-name" class="text-xs font-extrabold text-slate-900">ADEBAYO OGUNLEYE</p>
+                    </div>
+                </div>
+                <button onclick="switchTab('profile')" class="text-[11px] font-semibold text-emerald-700 bg-white px-2.5 py-1 rounded-lg border border-emerald-200 hover:bg-emerald-100 transition">
+                    Edit
+                </button>
+            </div>
+
+            <!-- Sample Test Numbers Helper -->
+            <div class="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-sm">
+                <button onclick="toggleTestNumbers()" class="w-full flex items-center justify-between text-left">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                        <span class="text-xs font-bold text-slate-700">Quick Test Accounts (Tap to try)</span>
+                    </div>
+                    <i id="test-chevron" data-lucide="chevron-up" class="w-4 h-4 text-slate-400 transition-transform"></i>
+                </button>
+                <div id="test-numbers-list" class="flex flex-wrap gap-2 mt-3">
+                    <!-- Populated via JS -->
+                </div>
+            </div>
+
+            <!-- Recipient Input Card -->
+            <div class="bg-white rounded-3xl p-4 border border-slate-100 shadow-sm flex flex-col gap-4">
+                <!-- Account Number Input -->
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label for="account-number-input" class="text-xs font-bold text-slate-700">Recipient Account Number</label>
+                        <span id="digit-counter" class="text-[11px] font-semibold text-slate-400">0/10 digits</span>
+                    </div>
+                    <div class="relative">
+                        <input
+                            type="tel"
+                            id="account-number-input"
+                            maxlength="10"
+                            inputmode="numeric"
+                            placeholder="Enter 10-digit NUBAN number"
+                            class="w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3.5 text-base font-bold tracking-widest text-slate-900 placeholder:text-slate-400 placeholder:font-normal placeholder:tracking-normal focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition"
+                        />
+                        <button id="clear-account-btn" onclick="clearAccountInput()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 p-1.5 rounded-full bg-slate-200/80 text-slate-600 hover:bg-slate-300 transition">
+                            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Auto-Detected Bank Pop-Out Card -->
+                <div id="bank-detection-container" class="hidden flex-col gap-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-600 flex items-center gap-1">
+                            <i data-lucide="radar" class="w-3.5 h-3.5"></i> Bank Detected
+                        </span>
+                        <button onclick="openBankPicker()" class="text-xs font-semibold text-slate-600 hover:text-emerald-600 flex items-center gap-1">
+                            Switch Bank <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                    <div onclick="openBankPicker()" class="cursor-pointer flex items-center justify-between p-3 rounded-2xl border-2 border-emerald-500/40 bg-emerald-50/40 hover:bg-emerald-50 transition">
+                        <div class="flex items-center gap-3">
+                            <div id="detected-bank-badge" class="w-10 h-10 rounded-xl flex items-center justify-center text-white font-extrabold text-sm shadow-sm">
+                                OP
+                            </div>
+                            <div>
+                                <h3 id="detected-bank-name" class="text-sm font-bold text-slate-900">OPay (Paycom)</h3>
+                                <p id="detected-bank-code" class="text-[11px] text-slate-500">Matched via NUBAN algorithm</p>
+                            </div>
+                        </div>
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">Auto</span>
+                    </div>
+                    <!-- Quick Suggested Banks Row -->
+                    <div id="suggested-banks-row" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-0.5">
+                        <!-- Populated via JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Amount & Narration Card -->
+            <div class="bg-white rounded-3xl p-4 border border-slate-100 shadow-sm flex flex-col gap-4">
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label for="amount-input" class="text-xs font-bold text-slate-700">Amount (₦)</label>
+                        <span id="transfer-avail-balance" class="text-[11px] font-semibold text-slate-500">Bal: ₦1,450,000.00</span>
+                    </div>
+                    <div class="relative">
+                        <span class="absolute left-4 top-1/2 -translate-y-1/2 text-lg font-extrabold text-slate-400">₦</span>
+                        <input
+                            type="number"
+                            id="amount-input"
+                            inputmode="decimal"
+                            placeholder="0.00"
+                            class="w-full bg-slate-50 border border-slate-200 rounded-2xl pl-9 pr-4 py-3.5 text-xl font-extrabold text-slate-900 placeholder:text-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition"
+                        />
+                    </div>
+                </div>
+
+                <!-- Quick Amount Chips -->
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="setQuickAmount(1000)" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-xs font-bold text-slate-700 transition active:scale-95">₦1,000</button>
+                    <button onclick="setQuickAmount(5000)" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-xs font-bold text-slate-700 transition active:scale-95">₦5,000</button>
+                    <button onclick="setQuickAmount(10000)" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-xs font-bold text-slate-700 transition active:scale-95">₦10,000</button>
+                    <button onclick="setQuickAmount(20000)" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-xs font-bold text-slate-700 transition active:scale-95">₦20,000</button>
+                    <button onclick="setQuickAmount(50000)" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-xs font-bold text-slate-700 transition active:scale-95">₦50,000</button>
+                </div>
+
+                <!-- Narration / Remark -->
+                <div>
+                    <label for="narration-input" class="block text-xs font-bold text-slate-700 mb-1.5">Remark / Narration <span class="text-slate-400 font-normal">(Optional)</span></label>
+                    <input
+                        type="text"
+                        id="narration-input"
+                        placeholder="e.g., Payment for food, Rent, etc."
+                        class="w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 transition"
+                    />
+                </div>
+            </div>
+
+            <!-- Proceed Button -->
+            <button id="proceed-transfer-btn" onclick="openConfirmationModal()" disabled class="w-full py-4 rounded-2xl bg-emerald-600 text-white font-bold text-base shadow-lg shadow-emerald-600/25 disabled:bg-slate-300 disabled:text-slate-500 disabled:shadow-none active:scale-[0.98] transition">
+                Next
+            </button>
+        </div>
+
+        <!-- ==================== VIEW 3: TRANSACTION HISTORY ==================== -->
+        <div id="view-history" class="view-section hidden flex-col gap-4 p-5 animate-fade-in">
+            <div class="flex items-center justify-between pt-1">
+                <h1 class="text-lg font-extrabold text-slate-900">Transaction History</h1>
+                <span id="history-count-badge" class="text-xs font-bold bg-slate-200 text-slate-700 px-2.5 py-1 rounded-full">0 txns</span>
+            </div>
+            <div id="full-history-list" class="flex flex-col gap-2.5">
+                <!-- Populated via JS -->
+            </div>
+        </div>
+
+        <!-- ==================== VIEW 4: PROFILE / SETTINGS ==================== -->
+        <div id="view-profile" class="view-section hidden flex-col gap-5 p-5 animate-fade-in">
+            <h1 class="text-lg font-extrabold text-slate-900 pt-1">My Profile</h1>
+
+            <!-- User Card -->
+            <div class="bg-white rounded-3xl p-5 border border-slate-100 shadow-sm flex flex-col items-center text-center gap-2">
+                <div id="profile-avatar" class="w-16 h-16 rounded-full bg-emerald-600 text-white text-2xl font-extrabold flex items-center justify-center shadow-md shadow-emerald-600/20">
+                    AO
+                </div>
+                <h2 id="profile-display-name" class="text-lg font-extrabold text-slate-900 mt-1">ADEBAYO OGUNLEYE</h2>
+                <p class="text-xs font-semibold text-slate-500">NairaPay Account: <span id="profile-acct-num" class="text-slate-900">8123456789</span></p>
+                <span class="inline-flex items-center gap-1 text-[11px] font-bold bg-emerald-50 text-emerald-700 px-3 py-1 rounded-full mt-1">
+                    <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> Tier 3 Verified
+                </span>
+            </div>
+
+            <!-- Edit Account Name Form -->
+            <div class="bg-white rounded-3xl p-5 border border-slate-100 shadow-sm flex flex-col gap-3">
+                <h3 class="text-sm font-bold text-slate-900">Update Your Account Name</h3>
+                <p class="text-xs text-slate-500">This name is shown as the sender when transferring money to any Nigerian bank.</p>
+                <input
+                    type="text"
+                    id="edit-sender-name-input"
+                    placeholder="Enter your full name"
+                    class="w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 text-sm font-bold uppercase text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                />
+                <button onclick="saveSenderName()" class="w-full py-3 rounded-2xl bg-emerald-600 text-white text-sm font-bold hover:bg-emerald-700 active:scale-[0.98] transition">
+                    Save Account Name
+                </button>
+            </div>
+
+            <!-- Live Nigerian Bank Lookup (Paystack API) -->
+            <div class="bg-white rounded-3xl p-5 border border-slate-100 shadow-sm flex flex-col gap-3">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-sm font-bold text-slate-900">Live Bank Verification</h3>
+                    <span id="live-api-badge" class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-500">Demo Mode</span>
+                </div>
+                <p class="text-xs text-slate-500">
+                    To resolve <strong>real</strong> Nigerian bank account names, enter your Paystack Secret Key (<code class="text-[11px] bg-slate-100 px-1 rounded">sk_live_...</code> or <code class="text-[11px] bg-slate-100 px-1 rounded">sk_test_...</code>). Saved locally in your browser only.
+                </p>
+                <input
+                    type="password"
+                    id="paystack-key-input"
+                    placeholder="sk_live_xxxxxxxxxxxxxxxxxxxxxxxx"
+                    class="w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 text-xs font-mono text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                />
+                <div class="grid grid-cols-2 gap-2">
+                    <button onclick="savePaystackKey()" class="py-3 rounded-2xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 active:scale-[0.98] transition">
+                        Enable Live Lookup
+                    </button>
+                    <button onclick="clearPaystackKey()" class="py-3 rounded-2xl bg-slate-100 text-slate-700 text-xs font-bold hover:bg-slate-200 active:scale-[0.98] transition">
+                        Use Demo Mode
+                    </button>
+                </div>
+            </div>
+
+            <!-- Reset Demo Data -->
+            <button onclick="resetDemoData()" class="w-full py-3.5 rounded-2xl bg-white border border-rose-200 text-rose-600 text-sm font-bold hover:bg-rose-50 transition">
+                Reset Demo Balance & Data
+            </button>
+        </div>
+
+        <!-- ==================== BOTTOM NAVIGATION BAR ==================== -->
+        <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-white/95 backdrop-blur-md border-t border-slate-200/80 px-4 py-2 z-40">
+            <div class="grid grid-cols-4 gap-1">
+                <button onclick="switchTab('home')" data-tab="home" class="nav-btn flex flex-col items-center gap-1 py-1.5 rounded-xl text-emerald-600">
+                    <i data-lucide="home" class="w-5 h-5"></i>
+                    <span class="text-[11px] font-bold">Home</span>
+                </button>
+                <button onclick="switchTab('transfer')" data-tab="transfer" class="nav-btn flex flex-col items-center gap-1 py-1.5 rounded-xl text-slate-400">
+                    <i data-lucide="send" class="w-5 h-5"></i>
+                    <span class="text-[11px] font-semibold">Transfer</span>
+                </button>
+                <button onclick="switchTab('history')" data-tab="history" class="nav-btn flex flex-col items-center gap-1 py-1.5 rounded-xl text-slate-400">
+                    <i data-lucide="file-text" class="w-5 h-5"></i>
+                    <span class="text-[11px] font-semibold">History</span>
+                </button>
+                <button onclick="switchTab('profile')" data-tab="profile" class="nav-btn flex flex-col items-center gap-1 py-1.5 rounded-xl text-slate-400">
+                    <i data-lucide="user" class="w-5 h-5"></i>
+                    <span class="text-[11px] font-semibold">Profile</span>
+                </button>
+            </div>
+        </nav>
+
+        <!-- ==================== MODAL: BANK PICKER ==================== -->
+        <div id="bank-picker-modal" class="fixed inset-0 z-50 hidden items-end justify-center bg-slate-900/50 backdrop-blur-xs">
+            <div class="animate-slide-up w-full max-w-md bg-white rounded-t-3xl p-5 max-h-[82vh] flex flex-col">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="text-base font-extrabold text-slate-900">Select Nigerian Bank</h2>
+                    <button onclick="closeBankPicker()" class="p-2 rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+                <div class="relative mb-3">
+                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                    <input
+                        type="text"
+                        id="bank-search-input"
+                        oninput="filterBanks()"
+                        placeholder="Search bank name (e.g., GTBank, OPay)..."
+                        class="w-full bg-slate-100 rounded-2xl pl-10 pr-4 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    />
+                </div>
+                <div id="bank-picker-list" class="overflow-y-auto flex flex-col gap-1.5 pr-1">
+                    <!-- Populated via JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== MODAL: CONFIRMATION & 4-DIGIT PIN ==================== -->
+        <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-end justify-center bg-slate-900/60 backdrop-blur-xs">
+            <div class="animate-slide-up w-full max-w-md bg-white rounded-t-3xl p-5 flex flex-col gap-4 max-h-[92vh] overflow-y-auto">
+                <div class="flex items-center justify-between">
+                    <h2 id="confirm-modal-title" class="text-base font-extrabold text-slate-900">Confirm Transfer</h2>
+                    <button onclick="closeConfirmModal()" class="p-2 rounded-full bg-slate-100 text-slate-600">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <!-- Step 1: Summary -->
+                <div id="confirm-step-summary" class="flex flex-col gap-4">
+                    <div class="text-center py-2">
+                        <p class="text-xs font-medium text-slate-500">You are sending</p>
+                        <p id="confirm-amount" class="text-3xl font-extrabold text-slate-900 mt-0.5">₦0.00</p>
+                    </div>
+
+                    <div class="bg-slate-50 rounded-2xl p-4 border border-slate-100 flex flex-col gap-3 text-sm">
+                        <div class="flex items-center justify-between">
+                            <span class="text-slate-500 text-xs">Recipient Name</span>
+                            <span id="confirm-recipient-name" class="font-extrabold text-slate-900 text-right">-</span>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-slate-500 text-xs">Bank</span>
+                            <span id="confirm-recipient-bank" class="font-bold text-slate-900 text-right">-</span>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-slate-500 text-xs">Account Number</span>
+                            <span id="confirm-account-num" class="font-bold tracking-wider text-slate-900">-</span>
+                        </div>
+                        <div class="h-px bg-slate-200"></div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-slate-500 text-xs">Sender (You)</span>
+                            <span id="confirm-sender-name" class="font-bold text-emerald-700 text-right">-</span>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-slate-500 text-xs">Transfer Fee</span>
+                            <span class="font-bold text-emerald-600">₦0.00 (Free)</span>
+                        </div>
+                        <div id="confirm-narration-row" class="hidden items-center justify-between">
+                            <span class="text-slate-500 text-xs">Remark</span>
+                            <span id="confirm-narration" class="font-medium text-slate-700 text-right truncate max-w-[60%]">-</span>
+                        </div>
+                    </div>
+
+                    <button onclick="showPinStep()" class="w-full py-4 rounded-2xl bg-emerald-600 text-white font-bold text-base shadow-lg shadow-emerald-600/20 active:scale-[0.98] transition">
+                        Pay Now
+                    </button>
+                </div>
+
+                <!-- Step 2: 4-Digit PIN -->
+                <div id="confirm-step-pin" class="hidden flex-col items-center gap-5 py-2">
+                    <div class="text-center">
+                        <p class="text-sm font-bold text-slate-900">Enter 4-Digit Transaction PIN</p>
+                        <p class="text-xs text-slate-500 mt-0.5">Any 4 digits work for this simulation</p>
+                    </div>
+
+                    <!-- PIN Dots -->
+                    <div class="flex items-center gap-4 my-1">
+                        <div class="pin-dot w-4 h-4 rounded-full border-2 border-slate-300 bg-white"></div>
+                        <div class="pin-dot w-4 h-4 rounded-full border-2 border-slate-300 bg-white"></div>
+                        <div class="pin-dot w-4 h-4 rounded-full border-2 border-slate-300 bg-white"></div>
+                        <div class="pin-dot w-4 h-4 rounded-full border-2 border-slate-300 bg-white"></div>
+                    </div>
+
+                    <!-- On-Screen Keypad -->
+                    <div class="grid grid-cols-3 gap-3 w-full max-w-[280px]">
+                        <button onclick="pressPin('1')" class="h-14 rounded-2xl bg-slate-100 hover:bg-slate-200 text-xl font-bold text-slate-900 active:scale-95 transition">1</button>
+                        <button onclick="pressPin('2')" class="h-14 rounded-2xl bg-slate-100 hover:bg-slate-200 text-xl font-bold text-slate-900 active:scale-95 transition">2</button>
+                        <button onclick="pressPin('3')" class="h-14 rounded-2xl bg-slate-100 hover:bg-slate-200 text-xl font-bold text-slate-900 active:scale-95 transition">3</button>
+                        <button onclick="pressPin('4')" class="h-14 rounded-2xl bg-slate-100 hover:bg-slate-200 text-xl font-bold text-slate-900 active:scale-95 transition">4</button>
+                        <button onclick="pressPin('5')" class="h-14 rounded-2xl bg-slate-100 hover:bg-slate-200 text-xl font-bold text-slate-900 active:scale-95 transition">5</button>
+                        <button onclick="pressPin('6')" class="h-14 rounded-2xl bg-slate-100 hover:bg-slate-200 text-xl font-bold text-slate-900 active:scale-95 transition">6</button>
+                        <button onclick="pressPin('7')" class="h-14 rounded-2xl bg-slate-100 hover:bg-slate-200 text-xl font-bold text-slate-900 active:scale-95 transition">7</button>
+                        <button onclick="pressPin('8')" class="h-14 rounded-2xl bg-slate-100 hover:bg-slate-200 text-xl font-bold text-slate-900 active:scale-95 transition">8</button>
+                        <button onclick="pressPin('9')" class="h-14 rounded-2xl bg-slate-100 hover:bg-slate-200 text-xl font-bold text-slate-900 active:scale-95 transition">9</button>
+                        <div class="h-14"></div>
+                        <button onclick="pressPin('0')" class="h-14 rounded-2xl bg-slate-100 hover:bg-slate-200 text-xl font-bold text-slate-900 active:scale-95 transition">0</button>
+                        <button onclick="deletePin()" class="h-14 rounded-2xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-700 active:scale-95 transition">
+                            <i data-lucide="delete" class="w-5 h-5"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== MODAL: SUCCESS RECEIPT ==================== -->
+        <div id="receipt-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/70 backdrop-blur-sm p-4">
+            <div class="animate-fade-in w-full max-w-sm bg-white rounded-3xl p-5 flex flex-col gap-4 shadow-2xl max-h-[92vh] overflow-y-auto">
+                <div class="flex flex-col items-center text-center pt-2">
+                    <div class="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mb-2">
+                        <i data-lucide="check-circle" class="w-10 h-10"></i>
+                    </div>
+                    <h2 class="text-lg font-extrabold text-slate-900">Transfer Successful!</h2>
+                    <p id="receipt-amount" class="text-3xl font-extrabold text-emerald-600 mt-1">₦0.00</p>
+                </div>
+
+                <div class="bg-slate-50 rounded-2xl p-4 border border-dashed border-slate-300 flex flex-col gap-2.5 text-xs">
+                    <div class="flex justify-between gap-2">
+                        <span class="text-slate-500">Recipient</span>
+                        <span id="receipt-recipient-name" class="font-extrabold text-slate-900 text-right">-</span>
+                    </div>
+                    <div class="flex justify-between gap-2">
+                        <span class="text-slate-500">Bank & Account</span>
+                        <span id="receipt-bank-acct" class="font-bold text-slate-900 text-right">-</span>
+                    </div>
+                    <div class="flex justify-between gap-2">
+                        <span class="text-slate-500">Sender (You)</span>
+                        <span id="receipt-sender-name" class="font-bold text-slate-900 text-right">-</span>
+                    </div>
+                    <div class="flex justify-between gap-2">
+                        <span class="text-slate-500">Transaction Date</span>
+                        <span id="receipt-date" class="font-semibold text-slate-700 text-right">-</span>
+                    </div>
+                    <div class="flex justify-between gap-2">
+                        <span class="text-slate-500">Remark</span>
+                        <span id="receipt-narration" class="font-semibold text-slate-700 text-right">-</span>
+                    </div>
+                    <div class="h-px bg-slate-200 my-0.5"></div>
+                    <div class="flex justify-between gap-2 items-center">
+                        <span class="text-slate-500">Session ID</span>
+                        <span id="receipt-session-id" class="font-mono text-[10px] font-bold text-slate-600 text-right break-all">-</span>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <button onclick="copyReceipt()" class="py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-bold flex items-center justify-center gap-1.5 transition">
+                        <i data-lucide="share-2" class="w-4 h-4"></i> Copy Receipt
+                    </button>
+                    <button onclick="closeReceiptAndGoHome()" class="py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold transition">
+                        Done
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // ==================== NIGERIAN BANKS DATABASE ====================
+        const NIGERIAN_BANKS = [
+            { id: 'opay', name: 'OPay (Paycom)', short: 'OP', code: '999992', color: '#00b875' },
+            { id: 'palmpay', name: 'PalmPay', short: 'PP', code: '999991', color: '#6b21a8' },
+            { id: 'kuda', name: 'Kuda Bank', short: 'KU', code: '50211', color: '#40196d' },
+            { id: 'moniepoint', name: 'Moniepoint MFB', short: 'MP', code: '50515', color: '#0361f0' },
+            { id: 'gtb', name: 'Guaranty Trust Bank (GTBank)', short: 'GT', code: '058', color: '#dd4f05' },
+            { id: 'access', name: 'Access Bank', short: 'AB', code: '044', color: '#1b3c87' },
+            { id: 'zenith', name: 'Zenith Bank', short: 'ZB', code: '057', color: '#e30613' },
+            { id: 'firstbank', name: 'First Bank of Nigeria', short: 'FB', code: '011', color: '#003b6f' },
+            { id: 'uba', name: 'United Bank for Africa (UBA)', short: 'UB', code: '033', color: '#d61a21' },
+            { id: 'fidelity', name: 'Fidelity Bank', short: 'FD', code: '070', color: '#00205b' },
+            { id: 'sterling', name: 'Sterling Bank', short: 'SB', code: '232', color: '#d9262e' },
+            { id: 'fcmb', name: 'FCMB', short: 'FC', code: '214', color: '#5c2684' },
+            { id: 'stanbic', name: 'Stanbic IBTC Bank', short: 'SI', code: '221', color: '#0033a1' },
+            { id: 'wema', name: 'Wema Bank (ALAT)', short: 'WB', code: '035', color: '#8f006d' }
+        ];
+
+        // ==================== SAMPLE PRESET ACCOUNTS ====================
+        const KNOWN_ACCOUNTS = {
+            '8123456780': { bankId: 'opay', name: 'CHUKWUEMEKA OKAFOR' },
+            '9045612378': { bankId: 'palmpay', name: 'AMINA YUSUF' },
+            '2012345678': { bankId: 'kuda', name: 'OLUWASEUN ADEYEMI' },
+            '0123456789': { bankId: 'gtb', name: 'BABATUNDE FASHOLA' },
+            '0698765432': { bankId: 'access', name: 'CHIOMA NWOSU' },
+            '2109876543': { bankId: 'zenith', name: 'IBRAHIM DANJUMA' },
+            '3056789123': { bankId: 'firstbank', name: 'NGOZI EZE' },
+            '2087654321': { bankId: 'uba', name: 'YUSUF ABDULLAHI' },
+            '5098712345': { bankId: 'moniepoint', name: 'KEMI ADETIBA' }
+        };
+
+        // Pools for deterministic realistic Nigerian name generation
+        const FIRST_NAMES = [
+            'CHUKWUEMEKA', 'OLUWASEUN', 'AMINA', 'IBRAHIM', 'CHIOMA', 'BABATUNDE',
+            'NGOZI', 'YUSUF', 'KEMI', 'ADEWALE', 'FATIMA', 'EMMANUEL', 'BLESSING',
+            'SEGUN', 'HALIMA', 'DAVID', 'JOY', 'TOPE', 'UCHE', 'MUSA', 'ZAINAB',
+            'FUNKE', 'CHIDI', 'DAMILOLA', 'RUKAYAT', 'IFEANYI', 'SOLA', 'MARYAM'
+        ];
+        const LAST_NAMES = [
+            'OKAFOR', 'ADEYEMI', 'YUSUF', 'DANJUMA', 'NWOSU', 'OGUNLEYE', 'EZE',
+            'ABDULLAHI', 'BALA', 'SANUSI', 'OJO', 'ADESINA', 'IBE', 'OKONKWO',
+            'LAWAL', 'BELLO', 'AKINOLA', 'NNAMDI', 'SULAIMAN', 'ODEYEMI', 'IGWE',
+            'GARBA', 'OLADIPO', 'CHUKWU', 'AJAYI', 'MOHAMMED', 'EKE', 'TAIWO'
+        ];
+
+        // ==================== APP STATE ====================
+        const DEFAULT_TRANSACTIONS = [
+            {
+                id: 'TXN-1001',
+                type: 'credit',
+                title: 'Salary Deposit — Paystack',
+                bank: 'GTBank',
+                accountNumber: '0123456789',
+                amount: 650000,
+                date: 'Today, 08:12 AM',
+                narration: 'December Salary',
+                sessionId: '000013261225081209876543210112'
+            },
+            {
+                id: 'TXN-1002',
+                type: 'debit',
+                title: 'CHUKWUEMEKA OKAFOR',
+                bank: 'OPay (Paycom)',
+                accountNumber: '8123456780',
+                amount: 15000,
+                date: 'Yesterday, 06:45 PM',
+                narration: 'Dinner & groceries',
+                sessionId: '999992261224184500112233445566'
+            },
+            {
+                id: 'TXN-1003',
+                type: 'debit',
+                title: 'AMINA YUSUF',
+                bank: 'PalmPay',
+                accountNumber: '9045612378',
+                amount: 42500,
+                date: 'Dec 22, 01:20 PM',
+                narration: 'Fabric order',
+                sessionId: '999991261222132099887766554433'
+            },
+            {
+                id: 'TXN-1004',
+                type: 'credit',
+                title: 'OLUWASEUN ADEYEMI',
+                bank: 'Kuda Bank',
+                accountNumber: '2012345678',
+                amount: 85000,
+                date: 'Dec 20, 10:05 AM',
+                narration: 'Refund',
+                sessionId: '502112612201005123456789012345'
+            }
+        ];
+
+        let state = {
+            userAccountName: 'ADEBAYO OGUNLEYE',
+            userAccountNumber: '8123456789',
+            balance: 1450000.00,
+            hideBalance: false,
+            transactions: [...DEFAULT_TRANSACTIONS],
+            // Live Paystack API key for real bank name resolution
+            paystackKey: '',
+            // Transfer flow state
+            selectedBank: null,
+            resolvedName: '',
+            isResolving: false,
+            pin: '',
+            lastReceipt: null
+        };
+
+        let resolveTimer = null;
+
+        // ==================== INITIALIZATION ====================
+        document.addEventListener('DOMContentLoaded', () => {
+            loadState();
+            renderHome();
+            renderTestNumberPills();
+            renderBankPickerList(NIGERIAN_BANKS);
+            attachAccountInputListeners();
+            lucide.createIcons();
+        });
+
+        function loadState() {
+            try {
+                const saved = localStorage.getItem('nairapay_state_v1');
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    state.userAccountName = parsed.userAccountName || state.userAccountName;
+                    state.balance = typeof parsed.balance === 'number' ? parsed.balance : state.balance;
+                    state.transactions = Array.isArray(parsed.transactions) ? parsed.transactions : state.transactions;
+                    state.paystackKey = parsed.paystackKey || '';
+                }
+            } catch (e) {
+                console.warn('Could not load saved state', e);
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem('nairapay_state_v1', JSON.stringify({
+                    userAccountName: state.userAccountName,
+                    balance: state.balance,
+                    transactions: state.transactions,
+                    paystackKey: state.paystackKey
+                }));
+            } catch (e) {
+                console.warn('Could not save state', e);
+            }
+        }
+
+        // ==================== CURRENCY & HELPERS ====================
+        function formatNaira(amount) {
+            return '₦' + Number(amount).toLocaleString('en-NG', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+        }
+
+        function getInitials(name) {
+            const parts = name.trim().split(/\s+/);
+            if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+            return (name.slice(0, 2) || 'NP').toUpperCase();
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-message').textContent = msg;
+            toast.classList.remove('hidden');
+            toast.classList.add('flex');
+            setTimeout(() => {
+                toast.classList.add('hidden');
+                toast.classList.remove('flex');
+            }, 2600);
+        }
+
+        function copyToClipboard(text, message) {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast(message || 'Copied!');
+            } catch (err) {
+                showToast('Unable to copy');
+            }
+            document.body.removeChild(textarea);
+        }
+
+        // ==================== NAVIGATION ====================
+        function switchTab(tabName) {
+            // Hide all sections
+            document.querySelectorAll('.view-section').forEach(el => {
+                el.classList.add('hidden');
+                el.classList.remove('flex');
+            });
+            // Show active section
+            const active = document.getElementById(`view-${tabName}`);
+            if (active) {
+                active.classList.remove('hidden');
+                active.classList.add('flex');
+            }
+            // Update nav button styles
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                const isTarget = btn.dataset.tab === tabName;
+                btn.classList.toggle('text-emerald-600', isTarget);
+                btn.classList.toggle('text-slate-400', !isTarget);
+            });
+            // Refresh tab-specific views
+            if (tabName === 'home') renderHome();
+            if (tabName === 'transfer') {
+                document.getElementById('transfer-sender-name').textContent = state.userAccountName;
+                document.getElementById('resolved-sender-name').textContent = state.userAccountName;
+                document.getElementById('transfer-avail-balance').textContent = `Bal: ${formatNaira(state.balance)}`;
+            }
+            if (tabName === 'history') renderHistory();
+            if (tabName === 'profile') renderProfile();
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            lucide.createIcons();
+        }
+
+        // ==================== RENDER HOME ====================
+        function renderHome() {
+            document.getElementById('home-greeting-name').textContent = state.userAccountName;
+            document.getElementById('header-avatar').textContent = getInitials(state.userAccountName);
+            document.getElementById('home-account-num').textContent = state.userAccountNumber;
+            updateBalanceDisplay();
+
+            const listEl = document.getElementById('home-transactions-list');
+            const recent = state.transactions.slice(0, 5);
+            listEl.innerHTML = recent.map(tx => buildTransactionRow(tx)).join('');
+            lucide.createIcons();
+        }
+
+        function updateBalanceDisplay() {
+            const el = document.getElementById('balance-display');
+            const icon = document.getElementById('balance-eye-icon');
+            if (state.hideBalance) {
+                el.textContent = '₦••••••••';
+                icon.setAttribute('data-lucide', 'eye-off');
+            } else {
+                el.textContent = formatNaira(state.balance);
+                icon.setAttribute('data-lucide', 'eye');
+            }
+            lucide.createIcons();
+        }
+
+        function toggleBalance() {
+            state.hideBalance = !state.hideBalance;
+            updateBalanceDisplay();
+        }
+
+        function buildTransactionRow(tx) {
+            const isCredit = tx.type === 'credit';
+            const sign = isCredit ? '+' : '-';
+            const amtColor = isCredit ? 'text-emerald-600' : 'text-slate-900';
+            const iconBg = isCredit ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-500';
+            const iconName = isCredit ? 'arrow-down-left' : 'arrow-up-right';
+            return `
+                <div class="bg-white rounded-2xl p-3.5 border border-slate-100 shadow-xs flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-10 h-10 rounded-xl ${iconBg} flex items-center justify-center shrink-0">
+                            <i data-lucide="${iconName}" class="w-5 h-5"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <p class="text-sm font-bold text-slate-900 truncate">${tx.title}</p>
+                            <p class="text-[11px] text-slate-500 truncate">${tx.bank} • ${tx.date}</p>
+                        </div>
+                    </div>
+                    <p class="text-sm font-extrabold ${amtColor} shrink-0">${sign}${formatNaira(tx.amount)}</p>
+                </div>
+            `;
+        }
+
+        // ==================== RENDER HISTORY ====================
+        function renderHistory() {
+            document.getElementById('history-count-badge').textContent = `${state.transactions.length} txns`;
+            const listEl = document.getElementById('full-history-list');
+            listEl.innerHTML = state.transactions.map(tx => buildTransactionRow(tx)).join('');
+            lucide.createIcons();
+        }
+
+        // ==================== RENDER PROFILE ====================
+        function renderProfile() {
+            document.getElementById('profile-avatar').textContent = getInitials(state.userAccountName);
+            document.getElementById('profile-display-name').textContent = state.userAccountName;
+            document.getElementById('profile-acct-num').textContent = state.userAccountNumber;
+            document.getElementById('edit-sender-name-input').value = state.userAccountName;
+
+            const keyInput = document.getElementById('paystack-key-input');
+            const badge = document.getElementById('live-api-badge');
+            if (keyInput && badge) {
+                keyInput.value = state.paystackKey || '';
+                if (state.paystackKey) {
+                    badge.textContent = 'Live Mode Active';
+                    badge.className = 'text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700';
+                } else {
+                    badge.textContent = 'Demo Mode';
+                    badge.className = 'text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-500';
+                }
+            }
+        }
+
+        function savePaystackKey() {
+            const key = document.getElementById('paystack-key-input').value.trim();
+            if (!key.startsWith('sk_')) {
+                showToast('Key must start with sk_live_ or sk_test_');
+                return;
+            }
+            state.paystackKey = key;
+            saveState();
+            renderProfile();
+            showToast('Live bank lookup enabled!');
+        }
+
+        function clearPaystackKey() {
+            state.paystackKey = '';
+            saveState();
+            renderProfile();
+            showToast('Switched back to Demo Mode');
+        }
+
+        function saveSenderName() {
+            const val = document.getElementById('edit-sender-name-input').value.trim().toUpperCase();
+            if (val.length < 3) {
+                showToast('Please enter a valid full name');
+                return;
+            }
+            state.userAccountName = val;
+            saveState();
+            renderProfile();
+            showToast('Account name updated!');
+        }
+
+        function resetDemoData() {
+            localStorage.removeItem('nairapay_state_v1');
+            state.userAccountName = 'ADEBAYO OGUNLEYE';
+            state.balance = 1450000.00;
+            state.transactions = [...DEFAULT_TRANSACTIONS];
+            renderProfile();
+            showToast('Demo data reset to ₦1,450,000.00');
+        }
+
+        // ==================== TEST NUMBERS HELPER ====================
+        function renderTestNumberPills() {
+            const container = document.getElementById('test-numbers-list');
+            const samples = [
+                { label: 'OPay', num: '8123456780', color: '#00b875' },
+                { label: 'GTBank', num: '0123456789', color: '#dd4f05' },
+                { label: 'Kuda', num: '2012345678', color: '#40196d' },
+                { label: 'Access', num: '0698765432', color: '#1b3c87' },
+                { label: 'Zenith', num: '2109876543', color: '#e30613' },
+                { label: 'First Bank', num: '3056789123', color: '#003b6f' }
+            ];
+            container.innerHTML = samples.map(s => `
+                <button onclick="fillTestNumber('${s.num}')" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-xs font-bold text-slate-700 active:scale-95 transition">
+                    <span class="w-2.5 h-2.5 rounded-full" style="background-color:${s.color}"></span>
+                    ${s.label}
+                </button>
+            `).join('');
+        }
+
+        function toggleTestNumbers() {
+            const list = document.getElementById('test-numbers-list');
+            const chev = document.getElementById('test-chevron');
+            list.classList.toggle('hidden');
+            chev.classList.toggle('rotate-180');
+        }
+
+        function fillTestNumber(num) {
+            const input = document.getElementById('account-number-input');
+            input.value = num;
+            handleAccountInputChange(num);
+        }
+
+        // ==================== CORE: AUTO BANK DETECTION & NAME RESOLUTION ====================
+        function attachAccountInputListeners() {
+            const input = document.getElementById('account-number-input');
+            input.addEventListener('input', (e) => {
+                // Keep digits only
+                const digits = e.target.value.replace(/\D/g, '').slice(0, 10);
+                e.target.value = digits;
+                handleAccountInputChange(digits);
+            });
+
+            document.getElementById('amount-input').addEventListener('input', updateProceedButton);
+        }
+
+        function clearAccountInput() {
+            const input = document.getElementById('account-number-input');
+            input.value = '';
+            handleAccountInputChange('');
+            input.focus();
+        }
+
+        function handleAccountInputChange(digits) {
+            document.getElementById('digit-counter').textContent = `${digits.length}/10 digits`;
+            document.getElementById('clear-account-btn').classList.toggle('hidden', digits.length === 0);
+
+            clearTimeout(resolveTimer);
+            state.resolvedName = '';
+
+            if (digits.length < 10) {
+                state.selectedBank = null;
+                document.getElementById('bank-detection-container').classList.add('hidden');
+                document.getElementById('bank-detection-container').classList.remove('flex');
+                document.getElementById('manual-bank-trigger').classList.remove('hidden');
+                document.getElementById('name-resolving-state').classList.add('hidden');
+                document.getElementById('name-resolving-state').classList.remove('flex');
+                document.getElementById('resolved-name-card').classList.add('hidden');
+                document.getElementById('resolved-name-card').classList.remove('flex');
+                updateProceedButton();
+                return;
+            }
+
+            // 10 digits reached -> Automatically detect bank
+            const detectedBank = detectBankFromNuban(digits);
+            applyDetectedBank(detectedBank);
+
+            // Start resolving account name
+            triggerNameResolution(digits, detectedBank);
+        }
+
+        function detectBankFromNuban(digits) {
+            if (KNOWN_ACCOUNTS[digits]) {
+                return NIGERIAN_BANKS.find(b => b.id === KNOWN_ACCOUNTS[digits].bankId);
+            }
+            // Deterministic hash so ANY 10-digit number consistently maps to a bank
+            const prefix = parseInt(digits.slice(0, 3), 10);
+            if (digits.startsWith('81') || digits.startsWith('70')) return NIGERIAN_BANKS.find(b => b.id === 'opay');
+            if (digits.startsWith('90') || digits.startsWith('91')) return NIGERIAN_BANKS.find(b => b.id === 'palmpay');
+            if (digits.startsWith('20')) return NIGERIAN_BANKS.find(b => b.id === 'kuda');
+            if (digits.startsWith('50')) return NIGERIAN_BANKS.find(b => b.id === 'moniepoint');
+            const idx = prefix % NIGERIAN_BANKS.length;
+            return NIGERIAN_BANKS[idx];
+        }
+
+        function applyDetectedBank(bank) {
+            state.selectedBank = bank;
+            const badge = document.getElementById('detected-bank-badge');
+            badge.textContent = bank.short;
+            badge.style.backgroundColor = bank.color;
+
+            document.getElementById('detected-bank-name').textContent = bank.name;
+            document.getElementById('detected-bank-code').textContent = `Bank Code: ${bank.code} • Tap to switch`;
+            document.getElementById('resolved-bank-tag').textContent = bank.name;
+
+            document.getElementById('manual-bank-trigger').classList.add('hidden');
+            const container = document.getElementById('bank-detection-container');
+            container.classList.remove('hidden');
+            container.classList.add('flex');
+
+            renderSuggestedBanks(bank.id);
+        }
+
+        function renderSuggestedBanks(activeBankId) {
+            const row = document.getElementById('suggested-banks-row');
+            if (!row) return;
+            const quickIds = ['opay', 'palmpay', 'gtb', 'access', 'zenith', 'firstbank', 'uba', 'kuda', 'moniepoint'];
+            const chips = quickIds
+                .filter(id => id !== activeBankId)
+                .map(id => NIGERIAN_BANKS.find(b => b.id === id))
+                .filter(Boolean);
+
+            row.innerHTML = `<span class="text-[10px] font-semibold text-slate-400 shrink-0 mr-0.5">Not this?</span>` +
+                chips.map(b => `
+                    <button onclick="selectBankManually('${b.id}')" class="shrink-0 flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-[11px] font-semibold text-slate-600 transition active:scale-95">
+                        <span class="w-2 h-2 rounded-full" style="background-color:${b.color}"></span>
+                        ${b.name.split(' ')[0]}
+                    </button>
+                `).join('');
+        }
+
+        function generateNameFromAccount(digits, bank) {
+            if (KNOWN_ACCOUNTS[digits] && KNOWN_ACCOUNTS[digits].bankId === bank.id) {
+                return KNOWN_ACCOUNTS[digits].name;
+            }
+            // Deterministic realistic Nigerian name for any random 10 digits
+            let hash = 0;
+            const seed = digits + bank.code;
+            for (let i = 0; i < seed.length; i++) {
+                hash = (hash * 31 + seed.charCodeAt(i)) % 1000000;
+            }
+            const first = FIRST_NAMES[hash % FIRST_NAMES.length];
+            const last = LAST_NAMES[Math.floor(hash / 7) % LAST_NAMES.length];
+            return `${first} ${last}`;
+        }
+
+        function triggerNameResolution(digits, bank) {
+            const loading = document.getElementById('name-resolving-state');
+            const resolvedCard = document.getElementById('resolved-name-card');
+
+            resolvedCard.classList.add('hidden');
+            resolvedCard.classList.remove('flex');
+            loading.classList.remove('hidden');
+            loading.classList.add('flex');
+            state.isResolving = true;
+            updateProceedButton();
+
+            resolveTimer = setTimeout(async () => {
+                let name = '';
+                let resolvedBankTag = bank.name;
+
+                // If user has configured a Paystack Secret Key, resolve real Nigerian account name
+                if (state.paystackKey) {
+                    try {
+                        const url = `https://api.paystack.co/bank/resolve?account_number=${encodeURIComponent(digits)}&bank_code=${encodeURIComponent(bank.code)}`;
+                        const res = await fetch(url, {
+                            headers: {
+                                'Authorization': `Bearer ${state.paystackKey}`,
+                                'Content-Type': 'application/json'
+                            }
+                        });
+                        const data = await res.json();
+                        if (res.ok && data && data.status && data.data && data.data.account_name) {
+                            name = data.data.account_name.toUpperCase();
+                            resolvedBankTag = `${bank.name} • Live Verified`;
+                        } else {
+                            // Do NOT generate a fake name in Live Mode
+                            showToast((data && data.message) ? data.message : 'Account not found in this bank. Tap another bank below.');
+                            name = '';
+                        }
+                    } catch (err) {
+                        console.warn('Live Paystack resolution error:', err);
+                        showToast('Could not reach Paystack API (CORS/network).');
+                        name = '';
+                    }
+                } else if (KNOWN_ACCOUNTS[digits]) {
+                    // Only show built-in test accounts in Demo Mode (never invent fake names for real accounts)
+                    name = KNOWN_ACCOUNTS[digits].name;
+                    resolvedBankTag = `${bank.name} • Demo Test Account`;
+                } else {
+                    showToast('Connect a Paystack API key in Profile to verify real bank accounts.');
+                    name = '';
+                }
+
+                state.resolvedName = name;
+                state.isResolving = false;
+
+                loading.classList.add('hidden');
+                loading.classList.remove('flex');
+
+                if (name) {
+                    document.getElementById('resolved-account-name').textContent = name;
+                    document.getElementById('resolved-sender-name').textContent = state.userAccountName;
+                    document.getElementById('resolved-bank-tag').textContent = resolvedBankTag;
+
+                    resolvedCard.classList.remove('hidden');
+                    resolvedCard.classList.add('flex');
+                } else {
+                    resolvedCard.classList.add('hidden');
+                    resolvedCard.classList.remove('flex');
+                }
+
+                updateProceedButton();
+                lucide.createIcons();
+            }, 400);
+        }
+
+        // ==================== BANK PICKER MODAL ====================
+        function openBankPicker() {
+            document.getElementById('bank-search-input').value = '';
+            renderBankPickerList(NIGERIAN_BANKS);
+            const modal = document.getElementById('bank-picker-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeBankPicker() {
+            const modal = document.getElementById('bank-picker-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function filterBanks() {
+            const q = document.getElementById('bank-search-input').value.toLowerCase();
+            const filtered = NIGERIAN_BANKS.filter(b => b.name.toLowerCase().includes(q));
+            renderBankPickerList(filtered);
+        }
+
+        function renderBankPickerList(banks) {
+            const list = document.getElementById('bank-picker-list');
+            list.innerHTML = banks.map(bank => `
+                <button onclick="selectBankManually('${bank.id}')" class="w-full flex items-center justify-between p-3 rounded-2xl hover:bg-slate-50 active:bg-slate-100 transition text-left">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl flex items-center justify-center text-white font-extrabold text-xs shrink-0" style="background-color:${bank.color}">
+                            ${bank.short}
+                        </div>
+                        <div>
+                            <p class="text-sm font-bold text-slate-900">${bank.name}</p>
+                            <p class="text-[11px] text-slate-500">Code: ${bank.code}</p>
+                        </div>
+                    </div>
+                    <i data-lucide="chevron-right" class="w-4 h-4 text-slate-300"></i>
+                </button>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function selectBankManually(bankId) {
+            const bank = NIGERIAN_BANKS.find(b => b.id === bankId);
+            if (!bank) return;
+            closeBankPicker();
+            applyDetectedBank(bank);
+
+            const digits = document.getElementById('account-number-input').value;
+            if (digits.length === 10) {
+                triggerNameResolution(digits, bank);
+            }
+        }
+
+        // ==================== AMOUNT & PROCEED ====================
+        function setQuickAmount(amt) {
+            document.getElementById('amount-input').value = amt;
+            updateProceedButton();
+        }
+
+        function updateProceedButton() {
+            const btn = document.getElementById('proceed-transfer-btn');
+            const digits = document.getElementById('account-number-input').value;
+            const amount = parseFloat(document.getElementById('amount-input').value);
+
+            const valid = digits.length === 10 &&
+                          state.selectedBank &&
+                          state.resolvedName &&
+                          !state.isResolving &&
+                          !isNaN(amount) &&
+                          amount >= 100 &&
+                          amount <= state.balance;
+
+            btn.disabled = !valid;
+            if (!isNaN(amount) && amount > state.balance) {
+                btn.textContent = 'Insufficient Balance';
+            } else if (valid) {
+                btn.textContent = `Send ${formatNaira(amount)}`;
+            } else {
+                btn.textContent = 'Next';
+            }
+        }
+
+        // ==================== CONFIRMATION & PIN MODAL ====================
+        function openConfirmationModal() {
+            const amount = parseFloat(document.getElementById('amount-input').value);
+            const digits = document.getElementById('account-number-input').value;
+            const narration = document.getElementById('narration-input').value.trim();
+
+            document.getElementById('confirm-amount').textContent = formatNaira(amount);
+            document.getElementById('confirm-recipient-name').textContent = state.resolvedName;
+            document.getElementById('confirm-recipient-bank').textContent = state.selectedBank.name;
+            document.getElementById('confirm-account-num').textContent = digits;
+            document.getElementById('confirm-sender-name').textContent = state.userAccountName;
+
+            if (narration) {
+                document.getElementById('confirm-narration').textContent = narration;
+                document.getElementById('confirm-narration-row').classList.remove('hidden');
+                document.getElementById('confirm-narration-row').classList.add('flex');
+            } else {
+                document.getElementById('confirm-narration-row').classList.add('hidden');
+                document.getElementById('confirm-narration-row').classList.remove('flex');
+            }
+
+            // Reset to summary step
+            state.pin = '';
+            updatePinDots();
+            document.getElementById('confirm-modal-title').textContent = 'Confirm Transfer';
+            document.getElementById('confirm-step-summary').classList.remove('hidden');
+            document.getElementById('confirm-step-pin').classList.add('hidden');
+            document.getElementById('confirm-step-pin').classList.remove('flex');
+
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeConfirmModal() {
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function showPinStep() {
+            document.getElementById('confirm-modal-title').textContent = 'Authorize Payment';
+            document.getElementById('confirm-step-summary').classList.add('hidden');
+            document.getElementById('confirm-step-pin').classList.remove('hidden');
+            document.getElementById('confirm-step-pin').classList.add('flex');
+        }
+
+        function pressPin(digit) {
+            if (state.pin.length >= 4) return;
+            state.pin += digit;
+            updatePinDots();
+            if (state.pin.length === 4) {
+                setTimeout(executeTransfer, 200);
+            }
+        }
+
+        function deletePin() {
+            state.pin = state.pin.slice(0, -1);
+            updatePinDots();
+        }
+
+        function updatePinDots() {
+            const dots = document.querySelectorAll('.pin-dot');
+            dots.forEach((dot, idx) => {
+                dot.classList.toggle('filled', idx < state.pin.length);
+            });
+        }
+
+        // ==================== EXECUTE TRANSFER & RECEIPT ====================
+        function executeTransfer() {
+            closeConfirmModal();
+
+            const amount = parseFloat(document.getElementById('amount-input').value);
+            const digits = document.getElementById('account-number-input').value;
+            const narration = document.getElementById('narration-input').value.trim() || 'Bank Transfer';
+
+            const now = new Date();
+            const dateStr = now.toLocaleString('en-NG', {
+                month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
+            });
+            const sessionId = state.selectedBank.code.padStart(6, '0') +
+                              Date.now().toString() +
+                              Math.floor(100000 + Math.random() * 900000).toString();
+
+            // Deduct balance & prepend transaction
+            state.balance -= amount;
+            const newTx = {
+                id: 'TXN-' + Date.now(),
+                type: 'debit',
+                title: state.resolvedName,
+                bank: state.selectedBank.name,
+                accountNumber: digits,
+                amount: amount,
+                date: dateStr,
+                narration: narration,
+                sessionId: sessionId
+            };
+            state.transactions.unshift(newTx);
+            state.lastReceipt = newTx;
+            saveState();
+
+            // Populate receipt modal
+            document.getElementById('receipt-amount').textContent = formatNaira(amount);
+            document.getElementById('receipt-recipient-name').textContent = newTx.title;
+            document.getElementById('receipt-bank-acct').textContent = `${newTx.bank} • ${newTx.accountNumber}`;
+            document.getElementById('receipt-sender-name').textContent = state.userAccountName;
+            document.getElementById('receipt-date').textContent = newTx.date;
+            document.getElementById('receipt-narration').textContent = newTx.narration;
+            document.getElementById('receipt-session-id').textContent = newTx.sessionId;
+
+            const receiptModal = document.getElementById('receipt-modal');
+            receiptModal.classList.remove('hidden');
+            receiptModal.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function copyReceipt() {
+            if (!state.lastReceipt) return;
+            const r = state.lastReceipt;
+            const text = `NairaPay Transfer Receipt\nAmount: ${formatNaira(r.amount)}\nRecipient: ${r.title}\nBank: ${r.bank} (${r.accountNumber})\nSender: ${state.userAccountName}\nDate: ${r.date}\nSession ID: ${r.sessionId}`;
+            copyToClipboard(text, 'Receipt copied to clipboard!');
+        }
+
+        function closeReceiptAndGoHome() {
+            const receiptModal = document.getElementById('receipt-modal');
+            receiptModal.classList.add('hidden');
+            receiptModal.classList.remove('flex');
+
+            // Reset transfer form
+            document.getElementById('account-number-input').value = '';
+            document.getElementById('amount-input').value = '';
+            document.getElementById('narration-input').value = '';
+            handleAccountInputChange('');
+
+            switchTab('home');
+        }
+    </script>
+</body>
+</html>
